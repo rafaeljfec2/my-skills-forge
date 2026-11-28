@@ -31,7 +31,7 @@ from connexto_workflow.campaign_recovery import (
     evidence_ci_disposition_path,
 )
 from connexto_workflow.campaign_store import _save
-from connexto_workflow.campaign_workflow_paths import collect_workflow_path_filters
+from connexto_workflow.campaign_workflow_paths import collect_pr_workflow_inventory
 from connexto_workflow.errors import PolicyError
 
 CAMPAIGN_ID = "demo-campaign"
@@ -162,6 +162,57 @@ class AcceptancePrRecoveryTests(unittest.TestCase):
             report = reconcile(repo, CAMPAIGN_ID, gh_bin=gh)
             self.assertTrue(report["sprints"][0]["merge_on_integration"])
             self.assertEqual(report["sprints"][1]["status"], "pending")
+
+    def test_unconditional_workflow_rejects_not_applicable(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            repo, gh, _ho, _mo, head_acc, merge_acc = _recovery_repo(root)
+            workflows = repo / ".github" / "workflows"
+            (workflows / "global-ci.yml").write_text(
+                """name: global-ci
+on:
+  pull_request:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo global
+""",
+                encoding="utf-8",
+            )
+            register_acceptance_pull_request(
+                repo,
+                CAMPAIGN_ID,
+                sprint=SPRINT_A,
+                pull_request=ACCEPTANCE_PR,
+                relation="acceptance",
+                rationale="acceptance",
+                actor_id="operator",
+                gh_bin=gh,
+            )
+            state = load_campaign(repo, CAMPAIGN_ID)
+            sprint = state["sprints"][0]
+            evidence = _na_evidence(state, sprint, ACCEPTANCE_PR, head_acc, merge_acc, repo)
+            rel = (
+                evidence_ci_disposition_path(repo, CAMPAIGN_ID, ACCEPTANCE_PR)
+                .relative_to(repo)
+                .as_posix()
+            )
+            evidence_path = repo / rel
+            evidence_path.parent.mkdir(parents=True, exist_ok=True)
+            evidence_path.write_text(json.dumps(evidence), encoding="utf-8")
+            with self.assertRaises(PolicyError):
+                record_ci_disposition(
+                    repo,
+                    CAMPAIGN_ID,
+                    sprint=SPRINT_A,
+                    pull_request=ACCEPTANCE_PR,
+                    classification="not_applicable",
+                    actor_id="validator",
+                    approver_id="approver",
+                    evidence_path=rel,
+                    gh_bin=gh,
+                )
 
     def test_empty_rollup_without_na_stays_blocked(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
@@ -345,7 +396,7 @@ def _na_evidence(
     repo: Path,
 ) -> dict[str, object]:
     changed = sorted(_changed_files_for_pr(repo, head_sha, merge_sha, state))
-    workflows = [name for name, _patterns in collect_workflow_path_filters(repo)]
+    workflows = [name for name, _patterns in collect_pr_workflow_inventory(repo)]
     ts = datetime.now(timezone.utc).isoformat()
     return {
         "campaign_id": state["campaign_id"],

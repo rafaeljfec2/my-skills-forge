@@ -25,7 +25,7 @@ from connexto_workflow.campaign_store import (
 )
 from connexto_workflow.campaign_workflow_paths import (
     any_workflow_matches_files,
-    collect_workflow_path_filters,
+    collect_pr_workflow_inventory,
 )
 from connexto_workflow.engine_support import is_inside
 from connexto_workflow.errors import PolicyError, WorkflowError
@@ -178,6 +178,7 @@ def record_ci_disposition(
         raise PolicyError("actor_id and approver_id are required")
     if actor_id == approver_id:
         raise PolicyError("approver must differ from actor")
+    _git(repo, ["fetch", "origin"])
     state = load_campaign(repo, campaign_id)
     if state.get("current_sprint") != sprint:
         raise PolicyError("CI disposition applies only to the active sprint")
@@ -217,11 +218,17 @@ def record_ci_disposition(
             raise PolicyError(
                 f"workflow path filters match changed files: {', '.join(workflow_hits)}"
             )
+        inventory = collect_pr_workflow_inventory(repo)
+        unconditional = [name for name, patterns in inventory if not patterns]
+        if unconditional:
+            raise PolicyError(
+                "not_applicable rejected: unconditional pull_request workflows: "
+                + ", ".join(unconditional)
+            )
         inspected = evidence.get("workflows_inspected")
-        actual = collect_workflow_path_filters(repo)
         if not isinstance(inspected, list):
             raise PolicyError("workflows_inspected is required")
-        _require_workflows_declared(inspected, actual)
+        _require_workflows_declared(inspected, inventory)
     elif classification == "success":
         require_green_rollup(payload)
     elif classification in {"failure", "pending"}:
@@ -350,12 +357,20 @@ def _require_closeout_ci(sprint: dict[str, object], pull_request: int, payload: 
     if not isinstance(record, dict):
         raise PolicyError("CI disposition is missing")
     classification = record.get("classification")
+    head = payload.get("headRefOid")
+    if not isinstance(head, str) or record.get("head_sha") != head:
+        raise PolicyError("CI disposition head does not match the pull request head")
     if classification == "success":
         require_green_rollup(payload)
         return
     if classification == "not_applicable":
         if not record.get("evidence_path"):
             raise PolicyError("not_applicable evidence is missing")
+        if payload.get("state") == "MERGED":
+            merge_commit = payload.get("mergeCommit")
+            observed = merge_commit.get("oid") if isinstance(merge_commit, dict) else None
+            if isinstance(observed, str) and record.get("merge_sha") != observed:
+                raise PolicyError("CI disposition merge does not match the pull request merge")
         return
     raise PolicyError("CI disposition does not permit sprint closeout")
 
