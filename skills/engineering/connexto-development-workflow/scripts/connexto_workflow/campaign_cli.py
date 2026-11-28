@@ -15,10 +15,13 @@ from connexto_workflow.campaign import (
     merge_pull_request,
     open_pull_request,
     open_sprint,
+    reassociate_acceptance_merged_head,
     reassociate_merged_head,
     reconcile,
     reconcile_plan,
+    record_ci_disposition,
     record_review,
+    register_acceptance_pull_request,
     register_existing_pull_request,
 )
 from connexto_workflow.engine import Engine
@@ -92,6 +95,37 @@ def register_campaign_commands(
     campaign_reassociate.add_argument("--head", required=True)
     campaign_reassociate.add_argument("--merge", required=True)
     campaign_reassociate.add_argument("--gh-bin", required=True)
+
+    campaign_accept_pr = sub.add_parser("campaign-register-acceptance-pr")
+    campaign_accept_pr.add_argument("--repo", type=Path, required=True)
+    campaign_accept_pr.add_argument("--campaign-id", required=True)
+    campaign_accept_pr.add_argument("--sprint", required=True)
+    campaign_accept_pr.add_argument("--pr", type=int, required=True)
+    campaign_accept_pr.add_argument("--relation", required=True, choices=["acceptance", "replacement"])
+    campaign_accept_pr.add_argument("--rationale", required=True)
+    campaign_accept_pr.add_argument("--actor", required=True)
+    campaign_accept_pr.add_argument("--gh-bin", required=True)
+
+    campaign_ci = sub.add_parser("campaign-record-ci-disposition")
+    campaign_ci.add_argument("--repo", type=Path, required=True)
+    campaign_ci.add_argument("--campaign-id", required=True)
+    campaign_ci.add_argument("--sprint", required=True)
+    campaign_ci.add_argument("--pr", type=int, required=True)
+    campaign_ci.add_argument("--classification", required=True)
+    campaign_ci.add_argument("--actor", required=True)
+    campaign_ci.add_argument("--approver", required=True)
+    campaign_ci.add_argument("--evidence-path")
+    campaign_ci.add_argument("--gh-bin", required=True)
+
+    campaign_reassociate_accept = sub.add_parser("campaign-reassociate-acceptance-head")
+    campaign_reassociate_accept.add_argument("--repo", type=Path, required=True)
+    campaign_reassociate_accept.add_argument("--campaign-id", required=True)
+    campaign_reassociate_accept.add_argument("--sprint", required=True)
+    campaign_reassociate_accept.add_argument("--pr", type=int, required=True)
+    campaign_reassociate_accept.add_argument("--head", required=True)
+    campaign_reassociate_accept.add_argument("--merge", required=True)
+    campaign_reassociate_accept.add_argument("--actor", required=True)
+    campaign_reassociate_accept.add_argument("--gh-bin", required=True)
 
     campaign_reconcile = sub.add_parser("campaign-reconcile")
     campaign_reconcile.add_argument("--repo", type=Path, required=True)
@@ -175,6 +209,40 @@ def dispatch_campaign(args: argparse.Namespace) -> int:
             head_sha=args.head,
             merge_sha=args.merge,
             gh_bin=args.gh_bin,
+        )
+    elif args.command == "campaign-register-acceptance-pr":
+        state = register_acceptance_pull_request(
+            repo,
+            args.campaign_id,
+            sprint=args.sprint,
+            pull_request=args.pr,
+            relation=args.relation,
+            rationale=args.rationale,
+            actor_id=args.actor,
+            gh_bin=args.gh_bin,
+        )
+    elif args.command == "campaign-record-ci-disposition":
+        state = record_ci_disposition(
+            repo,
+            args.campaign_id,
+            sprint=args.sprint,
+            pull_request=args.pr,
+            classification=args.classification,
+            actor_id=args.actor,
+            approver_id=args.approver,
+            evidence_path=args.evidence_path,
+            gh_bin=args.gh_bin,
+        )
+    elif args.command == "campaign-reassociate-acceptance-head":
+        state = reassociate_acceptance_merged_head(
+            repo,
+            args.campaign_id,
+            sprint=args.sprint,
+            pull_request=args.pr,
+            head_sha=args.head,
+            merge_sha=args.merge,
+            gh_bin=args.gh_bin,
+            actor_id=args.actor,
         )
     elif args.command == "campaign-reconcile":
         state = reconcile(repo, args.campaign_id, gh_bin=args.gh_bin)

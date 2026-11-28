@@ -10,13 +10,16 @@ from pathlib import Path
 from connexto_workflow.campaign_store import (
     _current,
     _git,
+    _is_ancestor,
     _names,
     _remote_contains_sprint,
     _rev_parse,
     _save,
     _sprint_list,
+    ensure_sprint_extensions,
     load_campaign,
 )
+from connexto_workflow.campaign_pr_view import view_pull_request
 from connexto_workflow.engine_support import refuse_commit_path
 from connexto_workflow.errors import ConfigError, PolicyError, WorkflowError
 from connexto_workflow.model import BLOCKING_SEVERITIES
@@ -137,28 +140,40 @@ def merge_pull_request(repo: Path, campaign_id: str, *, gh_bin: str) -> dict[str
 def reconcile(repo: Path, campaign_id: str, *, gh_bin: str | None = None) -> dict[str, object]:
     _git(repo, ["fetch", "origin"])
     state = load_campaign(repo, campaign_id)
+    integration = f"origin/{state['integration_branch']}"
     for sprint in _sprint_list(state):
+        ensure_sprint_extensions(sprint)
         sprint["merge_on_integration"] = _remote_contains_sprint(repo, state, sprint)
-        number = sprint.get("pr_number")
-        if gh_bin and isinstance(number, int):
-            viewed = _gh(
-                repo,
-                gh_bin,
-                [
-                    "pr",
-                    "view",
-                    str(number),
-                    "--json",
-                    "state,mergeCommit,headRefOid,baseRefName,statusCheckRollup,url",
-                ],
-            )
-            if viewed.returncode != 0:
-                raise WorkflowError(redact(viewed.stderr.strip()) or "gh pr view failed")
-            payload = json.loads(viewed.stdout)
-            if isinstance(payload, dict):
-                sprint["remote_pr"] = payload
+        final_merge = sprint.get("merge_sha")
+        if isinstance(final_merge, str) and _is_ancestor(repo, final_merge, integration):
+            sprint["merge_on_integration"] = True
+        if gh_bin:
+            acceptance_remote: dict[str, object] = {}
+            for label, number in _pr_numbers_for_sprint(sprint):
+                if not isinstance(number, int):
+                    continue
+                payload = view_pull_request(repo, gh_bin, number)
+                if label == "original":
+                    sprint["remote_pr"] = payload
+                else:
+                    acceptance_remote[str(number)] = payload
+            if acceptance_remote:
+                sprint["remote_acceptance_prs"] = acceptance_remote
     _save(repo, state)
     return state
+
+
+def _pr_numbers_for_sprint(sprint: dict[str, object]) -> list[tuple[str, int | None]]:
+    numbers: list[tuple[str, int | None]] = []
+    original = sprint.get("pr_number")
+    if isinstance(original, int):
+        numbers.append(("original", original))
+    items = sprint.get("acceptance_prs")
+    if isinstance(items, list):
+        for item in items:
+            if isinstance(item, dict) and isinstance(item.get("pr_number"), int):
+                numbers.append(("acceptance", item["pr_number"]))
+    return numbers
 
 
 def _require_review(

@@ -29,6 +29,33 @@ A local `merged` flag is not acceptance. `campaign-reconcile` reads the remote r
 
 - `campaign-reassociate-head` rebinds only the active sprint when `gh pr view` reports `MERGED`, the requested head equals both the PR head and `origin/<branch>`, that head is contained in the requested merge commit, and that merge commit is on `origin/<integration>`. Checks must be present and green. It records `head_sha`, `merge_sha`, and `status=merged`, then clears `current_sprint`. It does not merge, push, check out a branch, or open the next sprint. `campaign-reconcile` still has to set `merge_on_integration`.
 
+### Supplemental acceptance PRs (recovery)
+
+When the sprint checkpoint already references an **original** pull request but integration landed through a **different** merged PR (for example a superseding docs-only acceptance PR), the legacy register/reassociate commands remain **fail-closed**:
+
+- `campaign-register-pr` still rejects a pull request number that differs from the checkpoint `pr_number`.
+- `campaign-reassociate-head` still requires a non-empty green `statusCheckRollup` on the **original** PR. Missing or empty rollup is **not** success.
+
+Use the recovery commands instead. They append data; they never erase the original `pr_number`, `pr_url`, or `branch`.
+
+- `campaign-register-acceptance-pr` records a supplemental PR with `relation` `acceptance` or `replacement`. The new number must differ from the original. MERGED ancestry on `origin/<integration>` is verified; CI is **not** inferred here.
+- `campaign-record-ci-disposition` stores an explicit classification per PR: `success`, `failure`, `pending`, `missing`, or `not_applicable`. **`not_applicable` is not `success`**. It requires a complete evidence JSON, an approver distinct from the actor, a `changed_files` inventory that matches `git`, and proof that no applicable workflow path filter matches the diff. A `gh` failure or incomplete evidence never becomes `not_applicable`. Evidence path convention: `.connexto/campaigns/<campaign_id>/evidence/ci-disposition-pr-<n>.json`.
+- `campaign-reassociate-acceptance-head` closes the active sprint using a registered acceptance/replacement PR. Closeout requires reviews at the acceptance `head_sha` and a disposition of either green checks (`success`) or validated `not_applicable`. It sets `head_sha`/`merge_sha` from the acceptance PR, records `closeout_pr_number`, clears `current_sprint`, and does **not** open the next sprint.
+
+`campaign-reconcile` still does not open the next sprint. It now attaches `remote_pr` for the original number (when present) and `remote_acceptance_prs` for supplemental acceptance/replacement PRs only. `merge_on_integration` follows the stored final `merge_sha` when that commit is on `origin/<integration>`.
+
+Append-only audit events live at `.connexto/campaigns/<campaign_id>/evidence/campaign-audit.jsonl`.
+
+Optional sprint fields (`schema_version` remains `1`): `acceptance_prs[]`, `ci_dispositions{}`, and `closeout_pr_number`. Absence or empty lists mean no supplemental evidence—not “CI passed”.
+
+### Recovery example (conceptual)
+
+1. Original PR **N** is registered on the sprint; merge landed elsewhere or checks are missing on **N**.
+2. Register acceptance PR **M** (M ≠ N) with rationale.
+3. Record `not_applicable` (or `success` when rollup is green) for **M** with evidence.
+4. Record pre-pr and post-pr reviews at the acceptance head.
+5. `campaign-reassociate-acceptance-head` for **M**, then `campaign-reconcile`.
+
 ## Execution plan
 
 A sprint or governance-unblock execution plan uses the target repository's canonical sprint-plan template. Cursor Plan mode stays read-only. The approved plan becomes the Connexto PLAN artifacts; it does not open the sprint by itself. Do not author from the legacy [sprint-execution-plan.md](sprint-execution-plan.md) notice.
