@@ -42,7 +42,7 @@ Use the recovery commands instead. They append data; they never erase the origin
 - `campaign-record-ci-disposition` stores an explicit classification per PR: `success`, `failure`, `pending`, `missing`, or `not_applicable`. **`not_applicable` is not `success`**. It requires a complete evidence JSON, an approver distinct from the actor, a `changed_files` inventory that matches `git`, and proof that no applicable workflow path filter matches the diff. A `gh` failure or incomplete evidence never becomes `not_applicable`. Evidence path convention: `.connexto/campaigns/<campaign_id>/evidence/ci-disposition-pr-<n>.json`.
 - `campaign-reassociate-acceptance-head` closes the active sprint using a registered acceptance/replacement PR. Closeout requires reviews at the acceptance `head_sha` and a disposition of either green checks (`success`) or validated `not_applicable`. It sets `head_sha`/`merge_sha` from the acceptance PR, records `closeout_pr_number`, clears `current_sprint`, and does **not** open the next sprint.
 
-`campaign-reconcile` still does not open the next sprint. It now attaches `remote_pr` for the original number (when present) and `remote_acceptance_prs` for every associated pull request. `merge_on_integration` follows the stored final `merge_sha` when that commit is on `origin/<integration>`.
+`campaign-reconcile` still does not open the next sprint. It now attaches `remote_pr` for the original number (when present) and `remote_acceptance_prs` for supplemental acceptance/replacement PRs only. `merge_on_integration` follows the stored final `merge_sha` when that commit is on `origin/<integration>`.
 
 Append-only audit events live at `.connexto/campaigns/<campaign_id>/evidence/campaign-audit.jsonl`.
 
@@ -50,11 +50,11 @@ Optional sprint fields (`schema_version` remains `1`): `acceptance_prs[]`, `ci_d
 
 ### Recovery example (conceptual)
 
-1. Original PR #62 is registered on the sprint; merge landed elsewhere or checks are missing on #62.
-2. Register acceptance PR #63 with rationale.
-3. Record `not_applicable` (or `success` when rollup is green) for #63 with evidence.
+1. Original PR **N** is registered on the sprint; merge landed elsewhere or checks are missing on **N**.
+2. Register acceptance PR **M** (M ≠ N) with rationale.
+3. Record `not_applicable` (or `success` when rollup is green) for **M** with evidence.
 4. Record pre-pr and post-pr reviews at the acceptance head.
-5. `campaign-reassociate-acceptance-head` for #63, then `campaign-reconcile`.
+5. `campaign-reassociate-acceptance-head` for **M**, then `campaign-reconcile`.
 
 ## Execution plan
 
