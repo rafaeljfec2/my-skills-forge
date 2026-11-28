@@ -53,6 +53,8 @@ def init_campaign(
                 "merge_sha": None,
                 "merge_on_integration": False,
                 "reviews": {"pre-pr": None, "post-pr": None},
+                "acceptance_prs": [],
+                "ci_dispositions": {},
             }
             for item in sprints
         ],
@@ -192,6 +194,13 @@ def _state_path(repo: Path, campaign_id: str) -> Path:
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,80}", campaign_id):
         raise PolicyError("campaign id is invalid")
     return repo / ".connexto" / "campaigns" / campaign_id / "state.json"
+
+
+def ensure_sprint_extensions(sprint: dict[str, object]) -> None:
+    if not isinstance(sprint.get("acceptance_prs"), list):
+        sprint["acceptance_prs"] = []
+    if not isinstance(sprint.get("ci_dispositions"), dict):
+        sprint["ci_dispositions"] = {}
 
 
 def _save(repo: Path, state: dict[str, object]) -> None:
