@@ -40,10 +40,6 @@ The planner does not approve its own spec. A self-`APPROVED` spec does not satis
 
 Start demand-level artifacts from [`templates/spec.md`](../templates/spec.md), [`templates/plan.md`](../templates/plan.md), and [`templates/tasks.md`](../templates/tasks.md). Keep identifiers and code in English. Campaign sprint plans still require exactly T1–T4, as in [campaign.md](campaign.md).
 
-## Execution-unit sizing
-
-Decompose `tasks.md` by **vertical, checkable outcomes**, not by file/layer or token formulas. Floor = coherent end-to-end behavior; ceiling = reviewable, reversible, agent-reliable. Keep global intent in `spec.md` / `plan.md`. Forge rule: [../../../../references/agent-execution-unit.md](../../../../references/agent-execution-unit.md) ([ADR-001](../../../../docs/adr/ADR-001-agent-execution-unit-sizing.md)).
-
 ## Authoring hygiene
 
 During IMPLEMENT (not PLAN), apply `principal-engineering-workflow` including [`refactoring.md`](../../principal-engineering-workflow/references/refactoring.md) when reshaping code.

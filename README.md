@@ -33,8 +33,6 @@ See:
 - [references/external-inventory.md](references/external-inventory.md) — harness-owned and vendor components outside the catalog
 - [references/publish-boundary.md](references/publish-boundary.md) — what may go public vs stay local
 - [references/maintainer-commands.md](references/maintainer-commands.md) — pnpm entrypoint for validate, link, workflow tests
-- [references/agent-execution-unit.md](references/agent-execution-unit.md) — how to size agent work (SPEC vs vertical slice vs validation)
-- [docs/adr/ADR-001-agent-execution-unit-sizing.md](docs/adr/ADR-001-agent-execution-unit-sizing.md) — decision record for execution-unit sizing
 
 ## Prerequisites (maintainer)
 
@@ -219,10 +217,6 @@ Forge smoke tests: **`pnpm workflow:test`**, **`pnpm workflow:proof`**.
 
 SDD phase rules, author self-review, and independent review stay in
 `sdd-workflow`, `principal-engineering-workflow`, and `senior-code-review-judge`.
-
-Agent task sizing (do not split by file or token formulas; keep intent in the
-SPEC and execute vertical checkable slices):
-[references/agent-execution-unit.md](references/agent-execution-unit.md).
 
 ## Status values
 
