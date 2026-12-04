@@ -4,14 +4,26 @@ This baseline allows projects to opt into a Trivial Fallback for genuinely small
 
 ## Trivial qualification (ALL must be true)
 
-- Touches AT MOST 1 source file (lockfiles, `package.json`, snapshots and auto-generated configs do NOT count IF they are direct side effects of the single change)
+- Touches AT MOST 1 **source** file **OR** qualifies for the **docs-config predicate** below
 - No public-behavior change (API, HTTP contract, user-visible render, DB schema, queue event, structured log format)
 - No NEW dependency. Patch-bump of an existing dep counts as trivial; minor/major bump does NOT
 - No DB migration (even additive)
 - No change in a module classified as CRITICAL by the local rule
 
+### Docs-config predicate (alternative file limit)
+
+Use instead of the single-file limit when **all** of the following hold:
+
+- At most **3** touched non-generated files
+- Every touched file is documentation (`*.md`, comment-only edits) or non-behavior configuration (no runtime logic, no public contract change)
+- No public-behavior change (same rule as above)
+- All other bullets in this section still apply
+
+When this predicate matches, treat the change as trivial (Phases 2–3 omitted per table below) instead of the full docs-only pipeline in [pipeline-phases.md](pipeline-phases.md). **Canonical definition** for agents: this section — [agent-artifact-contract.md](../../../../references/agent-artifact-contract.md) summarizes only.
+
 ## Examples that qualify
 
+- Three forge `*.md` edits (e.g. README + ADR index + one reference) with no behavior or public API change — docs-config predicate
 - Typo fix in UI string literal or comment (1 file)
 - Trivial config constant tweak (e.g., timeout 5s → 10s)
 - Patch bump of existing dep with no published API change

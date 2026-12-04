@@ -34,7 +34,9 @@ See:
 - [references/publish-boundary.md](references/publish-boundary.md) — what may go public vs stay local
 - [references/maintainer-commands.md](references/maintainer-commands.md) — pnpm entrypoint for validate, link, workflow tests
 - [references/agent-execution-unit.md](references/agent-execution-unit.md) — how to size agent work (SPEC vs vertical slice vs validation)
+- [references/agent-artifact-contract.md](references/agent-artifact-contract.md) — short durable intent vs scaffolding (load on demand)
 - [docs/adr/ADR-001-agent-execution-unit-sizing.md](docs/adr/ADR-001-agent-execution-unit-sizing.md) — decision record for execution-unit sizing
+- [docs/adr/ADR-002-short-durable-artifacts.md](docs/adr/ADR-002-short-durable-artifacts.md) — decision record for short agent artifacts
 
 ## Prerequisites (maintainer)
 
@@ -220,9 +222,12 @@ Forge smoke tests: **`pnpm workflow:test`**, **`pnpm workflow:proof`**.
 SDD phase rules, author self-review, and independent review stay in
 `sdd-workflow`, `principal-engineering-workflow`, and `senior-code-review-judge`.
 
-Agent task sizing (do not split by file or token formulas; keep intent in the
-SPEC and execute vertical checkable slices):
-[references/agent-execution-unit.md](references/agent-execution-unit.md).
+**Agent process:** short durable intent (what / constraints / how to verify), agent
+plans implementation in the loop (XP/TDD/refactor), independent judge for delivery.
+Sizing: [references/agent-execution-unit.md](references/agent-execution-unit.md).
+Artifacts: [references/agent-artifact-contract.md](references/agent-artifact-contract.md)
+([ADR-001](docs/adr/ADR-001-agent-execution-unit-sizing.md),
+[ADR-002](docs/adr/ADR-002-short-durable-artifacts.md)).
 
 ## Status values
 

@@ -1,6 +1,6 @@
 # Campaign queue
 
-One campaign runs one sprint at a time. The parser reads the **root campaign execution plan** as its ordered queue source. Each registered sprint must contain exactly T1, T2, T3, and T4. Campaign state is `.connexto/campaigns/<id>/state.json`. Demand state stays in `.connexto/runs/<id>/state.json`.
+One campaign runs one sprint at a time. The parser reads the **root campaign execution plan** as its ordered queue source. Each registered sprint must contain exactly T1, T2, T3, and T4 (`campaign_parse.py` — fail-closed). Those labels are **queue slots**, not a requirement for four independent value deliveries. Tasks that ship behavior must pass [ADR-001](../../../../docs/adr/ADR-001-agent-execution-unit-sizing.md) sizing checks; reserved slots without behavior must be labeled `queue filler / no behavior` (see [agent-artifact-contract.md](../../../../references/agent-artifact-contract.md)). Campaign state is `.connexto/campaigns/<id>/state.json`. Demand state stays in `.connexto/runs/<id>/state.json`.
 
 Keep these artifacts distinct:
 

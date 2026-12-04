@@ -1,7 +1,9 @@
 # Agent execution unit
 
-Forge rule for sizing work given to AI agents. Decision record:
-[docs/adr/ADR-001-agent-execution-unit-sizing.md](../docs/adr/ADR-001-agent-execution-unit-sizing.md).
+Forge rule for sizing work given to AI agents. Decision records:
+[ADR-001](../docs/adr/ADR-001-agent-execution-unit-sizing.md) (sizing),
+[ADR-002](../docs/adr/ADR-002-short-durable-artifacts.md) (short durable intent).
+Artifact contract: [agent-artifact-contract.md](agent-artifact-contract.md).
 
 ## Rule
 

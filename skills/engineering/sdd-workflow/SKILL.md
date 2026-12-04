@@ -65,8 +65,10 @@ Read only the phase/document needed:
 5. [references/reviewer-protocol.md](references/reviewer-protocol.md)
 6. [references/trivial-fallback.md](references/trivial-fallback.md)
 
-Sizing execution units (SPEC vs vertical slice vs validation): forge
-[../../../references/agent-execution-unit.md](../../../references/agent-execution-unit.md).
+Sizing and artifacts (on demand): forge
+[../../../references/agent-execution-unit.md](../../../references/agent-execution-unit.md),
+[../../../references/agent-artifact-contract.md](../../../references/agent-artifact-contract.md)
+([ADR-002](../../../docs/adr/ADR-002-short-durable-artifacts.md)).
 
 ## Scope boundary
 

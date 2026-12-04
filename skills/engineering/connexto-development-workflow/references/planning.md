@@ -38,11 +38,21 @@ The planner does not approve its own spec. A self-`APPROVED` spec does not satis
 - If the target repository does not identify a canonical sprint-plan template, stop the dependent planning output as `BLOCKED` and identify the missing authority. Do not invent a template or silently fall back to `templates/plan.md`.
 - The language of every artifact written inside the target repository follows that repository's artifact-language policy. The forge's PT-BR default is only a fallback when the target repository has no specific policy.
 
-Start demand-level artifacts from [`templates/spec.md`](../templates/spec.md), [`templates/plan.md`](../templates/plan.md), and [`templates/tasks.md`](../templates/tasks.md). Keep identifiers and code in English. Campaign sprint plans still require exactly T1–T4, as in [campaign.md](campaign.md).
+Start demand-level artifacts from [`templates/spec.md`](../templates/spec.md), [`templates/plan.md`](../templates/plan.md), and [`templates/tasks.md`](../templates/tasks.md). Keep identifiers and code in English.
+
+## Scaffolding vs durable intent
+
+- **Durable:** `spec.md` Behavior + out of scope; Evidence (via SDD SPEC or equivalent); acceptance checks expressed as tests or `## Acceptance criteria`.
+- **Scaffolding:** `plan.md` Decision/Test strategy and `tasks.md` checkboxes — archive or discard **after** terminal DONE. Do not treat them as the long-term source of truth.
+- Short artifact contract: [../../../../references/agent-artifact-contract.md](../../../../references/agent-artifact-contract.md) ([ADR-002](../../../../docs/adr/ADR-002-short-durable-artifacts.md)).
+
+## Campaign T1–T4 (parser)
+
+Sprint queue documents must list **exactly** `T1`, `T2`, `T3`, `T4` (`campaign_parse.py`). Labels are **queue slots**, not a mandate for four value slices. [ADR-001](../../../../docs/adr/ADR-001-agent-execution-unit-sizing.md) sizing checks apply only to tasks that deliver behavior; label slots as `queue filler / no behavior` when reserved without work. Example: [agent-artifact-contract.md](../../../../references/agent-artifact-contract.md). Do not plan fewer than four labels until the parser changes.
 
 ## Execution-unit sizing
 
-Decompose `tasks.md` by **vertical, checkable outcomes**, not by file/layer or token formulas. Floor = coherent end-to-end behavior; ceiling = reviewable, reversible, agent-reliable. Keep global intent in `spec.md` / `plan.md`. Forge rule: [../../../../references/agent-execution-unit.md](../../../../references/agent-execution-unit.md) ([ADR-001](../../../../docs/adr/ADR-001-agent-execution-unit-sizing.md)).
+Decompose `tasks.md` by **vertical, checkable outcomes**, not by file/layer or token formulas. Floor = coherent end-to-end behavior; ceiling = reviewable, reversible, agent-reliable. Keep global intent in `spec.md`. Forge rule: [../../../../references/agent-execution-unit.md](../../../../references/agent-execution-unit.md) ([ADR-001](../../../../docs/adr/ADR-001-agent-execution-unit-sizing.md)).
 
 ## Authoring hygiene
 

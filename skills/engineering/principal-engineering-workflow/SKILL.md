@@ -13,7 +13,10 @@ description: >-
 
 # Principal engineering workflow
 
-Mandatory closure after any implementation. Default bar for finished work.
+Mandatory closure after any implementation. Default bar for finished work. **XP
+miolo:** TDD, short edit→test steps, continuous refactor ([refactoring.md](references/refactoring.md)).
+SDD/Connexto supply short durable intent and proof envelope — not a substitute
+for that loop.
 
 ## When not to use
 

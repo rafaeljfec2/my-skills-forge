@@ -49,9 +49,9 @@ system unless the approved correction requires it.
    instructions only with approval.
 
 Do not create a comprehensive plan before the audit. Keep the correction record
-to the intent, constraints, acceptance claim, and evidence path needed for that
-unit of work. If the audit finds no actionable issue, report that without
-manufacturing changes.
+to behavior intent, non-inferable constraints, acceptance claim, and evidence
+path for that unit (see forge [agent-artifact-contract](../../../references/agent-artifact-contract.md)).
+If the audit finds no actionable issue, report that without manufacturing changes.
 
 ## Token economy
 

@@ -9,37 +9,30 @@ Canonical order: **Intake → SPEC → Review → Design → Test (Red) → Impl
 - **Zero `Edit` / `Write` on production files is permitted before**: (a) SPEC approved by the independent spec-review subagent (AX-03), and (b) failing-test evidence recorded in this run (AX-06, Phase 5 Red).
 - **Pure conversation** (questions, explanations, exploration that produce NO diff) is outside the pipeline. The moment a diff is proposed, the pipeline starts at Phase 1.
 - **Test-only edits** (adding/updating a test for existing behavior) still require Phase 5 Red: the new/updated test MUST fail first against current production code, or the assertion is explicitly documented as "already passing — regression guard" in the SPEC.
-- **Docs-only changes** follow the same 7 phases. SPEC and Review become lightweight in content (1–2 paragraphs) but are still **produced and approved** by the spec-review subagent. Phase 5 Red may be replaced by an explicit "no-test justification" in the SPEC, accepted by that subagent.
+- **Docs-only / non-behavior config changes** follow the **full** 7 phases with lightweight SPEC and Review (1–2 paragraphs) **unless** they qualify for the [Trivial Fallback](trivial-fallback.md) **docs-config predicate** (≤3 non-generated doc/config files, no public-behavior change, all other trivial rules). That predicate omits Phase 2 SPEC and Phase 3 spec-review. When in doubt, use the full pipeline.
 - **Judging a phase "unnecessary" is a protocol violation**, not an optimization. Run the phase. Do not stop to ask whether to skip it.
 
 ## Stop rule
 
 Continue after the skill is triggered. Stop and ask the developer only when an inconsistency, or a doubt that would change the outcome, cannot be resolved from the repository or by the independent reviewer. Do not stop for confirmation, SPEC approval, or design approval. Destructive commands, secret files, force-push, and merge still wait for an explicit request (LIM-05, LIM-08, LIM-10, LIM-11).
 
-## Mandatory Phase Declaration
+## Phase declaration (gate tags only)
 
-Every agent message that plans, proposes, or applies a diff MUST start with the current phase tag, exactly in this format:
+AX-01 / LIM-02 still require traversing the applicable pipeline (full or trivial). **Do not** require a phase tag on every intermediate edit or exploration message within the same phase.
 
-```
-[Phase N — Name]
-```
+Put the tag as the **first line** only when opening a material phase handoff or when a gate below requires literal text in the session:
 
-Examples: `[Phase 0 — Project Discovery]`, `[Phase 1 — Intake]`, `[Phase 3 — Review]`, `[Phase 5 — Test (Red)]`, `[Phase 7 — PR / Step 3 Review]`, `[Phase 7 — PR / Step 4 Create]`.
+| When | Tag (first line) |
+|---|---|
+| First diff-producing turn in a new project session after [Phase 0](phase-0-discovery.md) discovery | `[Phase 0 — Project Discovery]` once, then `[Phase 1 — Intake]` when Intake output starts |
+| Opening a new delivery phase (1→2, 3→4, entering Red, entering Green, Phase 7) | `[Phase N — Name]` |
+| Recording Red evidence | `[Phase 5 — Test (Red)]` (required; Phase 6 entry gate) |
+| Spawning or summarizing the judge | `[Phase 7 — PR / Step 3 Review]` |
+| Creating the PR after Step 3 `APPROVED` | `[Phase 7 — PR / Step 4 Create]` |
 
-Phase 7 step tags (required when acting in that step):
+Pure conversation (no diff planned this turn) may use `[No-Phase — Conversation]` or omit a tag.
 
-- `[Phase 7 — PR / Step 3 Review]` — before spawning the judge or summarizing its verdict
-- `[Phase 7 — PR / Step 4 Create]` — only after Step 3 returns `APPROVED`
-
-Pure-conversation messages (no diff in this turn and no diff planned) use:
-
-```
-[No-Phase — Conversation]
-```
-
-**Note**: In any new project session, the FIRST diff-producing turn MUST be preceded by Phase 0 (Project Discovery). The agent cannot jump straight to Phase 1 without having read the project's briefing files.
-
-The tag is the FIRST line of the message. Missing or incorrect tag = protocol violation.
+Missing a **gate** tag on the rows above is a protocol violation. Omitting tags on routine in-phase tool use is not.
 
 ## Phase 1 — Intake
 
@@ -120,18 +113,17 @@ Record the verdict and subagent id in the session. A self-`APPROVED` SPEC is a p
 
 ## Phase 4 — Design
 
-**Goal**: Architecture, implementation sequence, interfaces.
+**Goal**: Freeze decisions the implementer must not invent mid-flight. **Not** a file-by-file implementation tutorial.
 **Gate**: Automatic. Continue to Phase 5 unless the design is inconsistent with the approved SPEC or a blocking doubt remains.
 
 Agent behavior:
 
-1. Define implementation sequence (which files, which order — typically deepest to shallowest: schema → repository → service → controller → DTO → tests)
-2. Design interfaces and contracts — `readonly` on all properties (HR-03)
-3. Identify reuse opportunities from shared packages
-4. For schema changes: plan migration in the project's migration tool/folder
-5. For new endpoints: plan module, controller, service, DTOs in the project's conventional structure
-6. Document architectural decisions with rationale
-7. If `DEEPWORK=yes`: split into delivery boundaries with gate order and ownership; full independent judge stays at Phase 7 only ([evidence-and-loop.md](evidence-and-loop.md))
+1. State architectural decisions and constraints that are **not** already in the approved SPEC (interfaces, migrations, new dependencies — justify per LIM-09)
+2. Design contracts — `readonly` on all properties where applicable (HR-03)
+3. Identify reuse from shared packages; reject duplicate abstractions (AX-08)
+4. Order **risk** (data/auth/money surfaces first), not a mandated per-file edit sequence — the agent plans implementation inside the loop ([ADR-002](../../../../docs/adr/ADR-002-short-durable-artifacts.md))
+5. For schema changes: migration approach only (tool/folder per project)
+6. If `DEEPWORK=yes`: delivery boundaries with gate order; full independent judge stays at Phase 7 only ([evidence-and-loop.md](evidence-and-loop.md))
 
 ## Phase 5 — Test (Red Phase)
 
